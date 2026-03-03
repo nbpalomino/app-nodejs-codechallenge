@@ -1,0 +1,31 @@
+# Docker Compose configuration to run the Spring Boot app on Java 17.
+# This setup builds the application using Maven (Java 17) and then runs the jar.
+# It leverages a Maven image with Eclipse Temurin 17 JDK to guarantee Java 17,
+# and it uses the Spring Boot version defined in your pom.xml (3.5.4).
+
+services:
+  wiracocha:
+    # Use Maven with Eclipse Temurin 17 (JDK 17) to ensure Java 17 for both build and run
+    image: maven:3.9-eclipse-temurin-17
+    container_name: wiracocha-app
+    working_dir: /workspace
+    # Mount project sources into the container and cache Maven dependencies
+    volumes:
+      - ./:/workspace
+      - maven-repo:/root/.m2
+    # Build the app (skip tests for faster startup) and then run the generated Spring Boot jar
+    # The jar name is derived from pom.xml: bs-wiracocha-v1-0.0.1-SNAPSHOT.jar
+    command: >
+      sh -c "mvn -DskipTests package && java -jar target/bs-wiracocha-v1-0.0.1-SNAPSHOT.jar"
+    # Expose the default Spring Boot port
+    ports:
+      - "8080:8080"
+    # Optional: tune JVM memory and enable container awareness
+    environment:
+      - JAVA_TOOL_OPTIONS=-XX:+UseContainerSupport -Xms256m -Xmx512m
+    # Restart policy for dev convenience
+    restart: unless-stopped
+
+# Named volume to cache Maven dependencies and speed up subsequent builds
+volumes:
+  maven-repo:
